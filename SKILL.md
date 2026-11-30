@@ -1,6 +1,6 @@
 ---
 name: branch-review
-description: Defines what a "branch review" is (the diff of the current branch against its base branch, not the whole codebase) and the expected output format for one — review files written directly under `.spec/review/` (one review per branch), severity-tagged findings split across files, clickable relative links, self-contained explanations. The analysis itself is done by parallel subagents, one per angle (bugs, refactoring, style/docs). The review ends when its specs are committed; fixing the findings is a separate task the user asks for.
+description: Defines what a "branch review" is (the diff of the current branch against its base branch, not the whole codebase) and the expected output format for one — review files written directly under `.spec/review/` (one review per branch), findings rated on consequence and likelihood and split across files, clickable relative links, self-contained explanations. The analysis itself is done by parallel subagents, one per angle (bugs, refactoring, style/docs). The review ends when its specs are committed; fixing the findings is a separate task the user asks for.
 disable-model-invocation: true
 allowed-tools:
   - Bash(git diff *)
@@ -74,6 +74,21 @@ This is because the review branch can be branched off the feature branch at any
 point, review is not always made at the end of developing a feature - and so it is
 not necessary to ensure that all _other_ specs are handled; only those created by
 the review.
+
+- [This review](#this-review)
+- [Core Principles](#core-principles)
+- [Output location and format](#output-location-and-format)
+  - [`00-overview.md`](#00-overviewmd)
+  - [`01-bugs.md`](#01-bugsmd)
+  - [`02-refactoring.md`](#02-refactoringmd)
+  - [`03-style-docs.md`](#03-style-docsmd)
+- [How to write each issue](#how-to-write-each-issue)
+  - [Rating guidelines](#rating-guidelines)
+  - [Issue IDs](#issue-ids)
+- [Clickable link format](#clickable-link-format)
+- [Self-contained explanations](#self-contained-explanations)
+- [Review completeness checklist](#review-completeness-checklist)
+- [Fixing the findings](#fixing-the-findings)
 
 ## This review
 
@@ -151,14 +166,47 @@ Write exactly these files under `.spec/review/`:
 
 However, there are several issues that should be addressed.
 
+## How findings are rated
+
+Every finding carries two ratings, written `<CONSEQUENCE>/<LIKELIHOOD>`.
+
+**Consequence** is what happens if the branch lands on `dev` unchanged and
+the finding triggers:
+
+- **CRITICAL** — data is lost or corrupted, or the process aborts.
+- **HIGH** — a query fails with an error or returns a wrong result, or a
+  feature the branch claims is absent.
+- **MEDIUM** — the query is correct but pays memory or time it need not;
+  or the code misleads its next reader (a doc, test, comment or name states
+  something false about the code); or the next change to this area has to
+  be made in several places.
+- **LOW** — nothing a user or the next author would do differently.
+
+**Likelihood** is how much of the input triggers it. For a finding with a
+runtime effect the input is user queries; for one without, it is the
+readers of that place or the changes to that area:
+
+- **ORDINARY** — every input triggers it.
+- **HIGH** — more than a tenth of inputs trigger it.
+- **LOW** — less than a tenth of inputs trigger it.
+- **HAND-CRAFTED** — only input crafted to hit it triggers it.
+
 ## Issue Summary
 
-| Severity    | Count | Key Issues |
-|-------------|-------|------------|
-| CRITICAL    | <N>   | <comma-separated brief descriptions> |
-| HIGH        | <N>   | <comma-separated brief descriptions> |
-| MEDIUM      | <N>   | <comma-separated brief descriptions> |
-| LOW         | <N>   | <comma-separated brief descriptions> |
+Count of findings per consequence (rows) and likelihood (columns):
+
+| Consequence | ORDINARY | HIGH | LOW | HAND-CRAFTED |
+|-------------|----------|------|-----|--------------|
+| CRITICAL    | <N>      | <N>  | <N> | <N>          |
+| HIGH        | <N>      | <N>  | <N> | <N>          |
+| MEDIUM      | <N>      | <N>  | <N> | <N>          |
+| LOW         | <N>      | <N>  | <N> | <N>          |
+
+| ID | Consequence | Likelihood | Finding |
+|----|-------------|------------|---------|
+| B1 | <CONSEQUENCE> | <LIKELIHOOD> | <short title> |
+| R1 | <CONSEQUENCE> | <LIKELIHOOD> | <short title> |
+| —  | <CONSEQUENCE> | <LIKELIHOOD> | <style category>, <N> items |
 
 Detailed findings are in the following files:
 - [Bug Issues](./01-bugs.md)
@@ -183,24 +231,62 @@ Typos, dead code, doc comment errors, missing Debug implementations, style incon
 Every issue must follow this structure:
 
 ```markdown
-## <ID>. <SEVERITY> -- <Short title>
+## <ID>. <CONSEQUENCE>/<LIKELIHOOD> -- <Short title>
 
 **File:** [<repo_relative_path>](<relative_path_from_review_file>), lines <start>-<end>
 
 <Explanation of the problem. Include relevant code snippets.>
 
-**Impact:** <What goes wrong if this isn't fixed.>
+**Impact:** <What goes wrong if this isn't fixed, and what input triggers it — the sentence that justifies both ratings.>
 
 **Suggested fix:**
 <Code or description of the fix.>
 ```
 
-### Severity guidelines
+### Rating guidelines
 
-- **CRITICAL** — Data loss, data corruption, complete feature breakage. Must fix before merge.
-- **HIGH** — Significant bugs, incomplete features. Should fix before merge.
-- **MEDIUM** — Moderate bugs, missing safeguards, unclear behavior. Should fix soon.
-- **LOW** — Typos, dead code, doc errors, style issues. Nice to fix.
+Each finding is rated on two axes; the overview's "How findings are rated"
+section carries the definitions verbatim, so a reader of the review never
+has to open this skill.
+
+**Consequence** answers "what happens if the branch lands on `dev`
+unchanged and this triggers?":
+
+- **CRITICAL** — data is lost or corrupted, or the process aborts (a
+  panic, an assertion, an out-of-memory kill).
+- **HIGH** — a query fails with an error or returns a wrong result, or a
+  feature the branch's commits or CHANGELOG claim is absent.
+- **MEDIUM** — the query is correct but pays memory or time it need not;
+  or the code misleads its next reader: a doc, test, comment or name
+  states something false about the code; or the next change to this area
+  has to be made in several places.
+- **LOW** — nothing a user or the next author would do differently:
+  wording, formatting, dead code, a name that is merely unhelpful.
+
+**Likelihood** answers "how much of the input triggers it?". For a
+finding with a runtime effect the input is user queries. For a finding
+with no runtime effect (a doc error, duplication, a test-only gap) the
+input is the readers of that place or the changes to that area:
+
+- **ORDINARY** — every input triggers it.
+- **HIGH** — more than a tenth of inputs trigger it.
+- **LOW** — less than a tenth of inputs trigger it.
+- **HAND-CRAFTED** — only input crafted to hit it triggers it: a
+  hand-built plan, a value no client sends, a sequence of statements
+  nobody issues by accident.
+
+Rate the consequence for the case where the finding does trigger, and
+let likelihood carry how rare that is. A latent panic reachable only from
+a hand-built plan is `CRITICAL/HAND-CRAFTED`, not `LOW`; a typo every
+reader sees is `LOW/ORDINARY`, not `MEDIUM`. The two axes are independent:
+never lower a consequence because the trigger is rare, and never raise one
+because the trigger is common.
+
+A style or documentation finding is `LOW` unless the text states something
+false about the code, which is `MEDIUM`. A refactoring finding is `MEDIUM`
+when the next change pays for it and `LOW` otherwise; a missing feature
+filed under refactoring is rated by what happens to the query that needs
+it, like a bug.
 
 ### Issue IDs
 
@@ -243,6 +329,8 @@ Before finishing, verify:
 - [ ] Every changed file has been read in full (not just the diff)
 - [ ] Every file path reference is a clickable markdown link with the correct `../../` relative path
 - [ ] Every issue has: file link, line numbers, explanation, impact, and suggested fix
+- [ ] Every issue carries both ratings, `<CONSEQUENCE>/<LIKELIHOOD>`, and its Impact line names the trigger that justifies them
+- [ ] The overview's "How findings are rated" section carries the definitions verbatim
 - [ ] No issue references another issue or prior review for its full explanation
 - [ ] The overview file has accurate counts and matches the detail files
 - [ ] `.spec/review/TODO.md` is updated

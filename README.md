@@ -9,6 +9,11 @@ or `/review` tools' job (dimensions, effort, subagents,
 `--comment`/`--fix`). This skill only pins down scope and format, so those
 tools' output lands somewhere consistent and re-discoverable.
 
+- [What it provides](#what-it-provides)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Files](#files)
+
 ## What it provides
 
 1. **`scripts/review-diff-range.sh`** — resolves the base branch (tries
@@ -18,7 +23,8 @@ tools' output lands somewhere consistent and re-discoverable.
    written **directly under `.spec/review/`** — one review per branch, so no
    numbered subdirectory (and no branch-name segment, since `.spec/` is
    already branch-scoped) — split into:
-   - `00-overview.md` — summary, stats, and a severity/issue-count table
+   - `00-overview.md` — summary, stats, the rating definitions, and a
+     consequence × likelihood count table
    - `01-bugs.md` — logic errors, missing functionality, contract violations
    - `02-refactoring.md` — duplication, naming, architecture suggestions
    - `03-style-docs.md` — typos, dead code, doc/style issues
@@ -31,10 +37,12 @@ tools' output lands somewhere consistent and re-discoverable.
    committed and the findings are reported. Fixing them is a separate task,
    run on the same review branch once you've read the review and asked for it.
 
-Each issue includes a severity (CRITICAL/HIGH/MEDIUM/LOW), a clickable
-relative markdown link to the affected file/lines, an explanation, impact,
-and a suggested fix. Reviews are self-contained (no references to prior
-reviews).
+Each issue carries two ratings: a consequence (CRITICAL/HIGH/MEDIUM/LOW:
+what happens if the branch lands unchanged and the finding triggers) and a
+likelihood (ORDINARY/HIGH/LOW/HAND-CRAFTED: how much of the input triggers
+it), plus a clickable relative markdown link to the affected file/lines, an
+explanation, impact, and a suggested fix. Reviews are self-contained (no
+references to prior reviews).
 
 ## Installation
 
