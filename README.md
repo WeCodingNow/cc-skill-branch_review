@@ -58,6 +58,11 @@ scopes the `Stop` hook to only fire during a review session you started.
 
 ## Usage
 
+Every review lives on its own `review/*` branch. By default that branch is
+created in the current checkout (`scripts/create-review-branch.sh`). Ask for
+a worktree (for example "review in a worktree") to get it in a separate
+worktree instead (`scripts/create-review-worktree.sh`).
+
 Run `/branch-review` to pull in the scope/format convention (and activate the
 `Stop` hook), then drive the actual review with a built-in tool
 (`/code-review`, `/review`). `scripts/review-diff-range.sh`

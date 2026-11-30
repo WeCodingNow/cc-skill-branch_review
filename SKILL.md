@@ -13,6 +13,7 @@ allowed-tools:
   - Bash(mkdir -p .spec/review)
   - Bash(*/.claude/skills/branch-review/scripts/review-diff-range.sh)
   - Bash(*/.claude/skills/branch-review/scripts/create-review-worktree.sh)
+  - Bash(*/.claude/skills/branch-review/scripts/create-review-branch.sh)
 hooks:
   Stop:
     - hooks:
@@ -28,7 +29,20 @@ Reviewing the whole codebase requires saying so explicitly; it's a
 different, much larger task than a branch review.
 
 **One branch = one review.** A branch review lives on its own review branch,
-and its findings go in that branch's `.spec/review/`.
+cut from the feature branch's current tip, and its findings go in that
+branch's `.spec/review/`.
+
+**The review worktree is optional; the review branch is not.** Create a
+worktree only when the user asks for one (for example "review in a
+worktree"). Otherwise create just the review branch in the current checkout,
+and switch to it:
+```sh
+${CLAUDE_SKILL_DIR}/scripts/create-review-branch.sh
+```
+It prints `branch=` and `origin=` (the feature branch). Then skip to the
+`.spec/review` `mkdir` below.
+
+With a worktree:
 A branch review is normally invoked from inside the feature branch's own
 worktree — and `EnterWorktree` refuses to create a *new* worktree while a
 worktree session is already active. Work around this by creating the review
@@ -51,14 +65,16 @@ worktree session:
 ```
 EnterWorktree({ path: "<path= value printed above>" })
 ```
-After entering the worktree, before beginning conducting the review,
-if the `.spec/review` does not exist, create it:
+Before beginning to conduct the review (after entering the worktree, if one
+was created, or switching to the review branch), if `.spec/review` does not exist, create it:
 ```sh
 mkdir -p .spec/review
 ```
 
 **A branch review ends when its specs are committed.** Writing the review
-is the entire task: commit `.spec/review/` on the review branch, report to
+is the entire task: commit `.spec/review/` on the review branch (without a
+worktree, commit only where the git rules allow committing without
+asking, and otherwise leave the specs uncommitted), report to
 the user what was found, and end the turn there. Fixing the findings is a
 separate task on the same branch, and the user starts it — a review that
 was asked for is not also a request to fix anything. This holds however
@@ -335,7 +351,7 @@ Before finishing, verify:
 - [ ] The overview file has accurate counts and matches the detail files
 - [ ] `.spec/review/TODO.md` is updated
 - [ ] Review files are written directly under `.spec/review/`
-- [ ] The specs are committed, the findings are reported to the user, and
+- [ ] The specs are committed (where committing is allowed), the findings are reported to the user, and
       the turn ends there — no finding has been fixed
 
 ## Fixing the findings
@@ -353,11 +369,17 @@ When every fix is in, the review branch's job is done — drop
 `.spec/review/` in one final commit, then fold the branch back into the
 feature branch it came from (the feature branch hasn't moved in the
 meantime, so this is a plain fast-forward, not a merge commit). The review
-branch and its worktree can then be removed; nothing about the review —
-not even its specs — needs to outlive it. Because the worktree was entered
+branch (and its worktree, if one was created) can then be removed; nothing
+about the review — not even its specs — needs to outlive it.
+
+With a worktree: because the worktree was entered
 via `path`, `ExitWorktree` won't delete it — leave it with
 `ExitWorktree({ action: "keep" })`, then `git worktree remove <path>` +
 `git branch -d <branch>` from the main working directory.
+
+Without a worktree: `git switch <feature branch>`, fast-forward it to the
+review branch with `git merge --ff-only <review branch>`, then
+`git branch -d <review branch>`.
 
 **A `dev`-rebase warning during fix commits is not a decision point.** This
 repo's `pre-commit.d/00-check_feature_needs_rebase` hook nudges any
