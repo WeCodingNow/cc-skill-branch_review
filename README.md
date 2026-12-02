@@ -20,20 +20,20 @@ tools' output lands somewhere consistent and re-discoverable.
    `dev` → `main` → `master`, matching the worktree → dev → main
    convention) and prints the commit log and diffstat for the range.
 2. **Output format** (documented in `SKILL.md`): a structured review
-   written **directly under `.spec/review/`** — one review per branch, so no
-   numbered subdirectory (and no branch-name segment, since `.spec/` is
+   written **directly under `.review/`** — one review per branch, so no
+   numbered subdirectory (and no branch-name segment, since `.review/` is
    already branch-scoped) — split into:
    - `00-overview.md` — summary, stats, the rating definitions, and a
      consequence × likelihood count table
    - `01-bugs.md` — logic errors, missing functionality, contract violations
    - `02-refactoring.md` — duplication, naming, architecture suggestions
    - `03-style-docs.md` — typos, dead code, doc/style issues
-   - `.spec/review/TODO.md` — tracks this review's open items
+   - `.review/TODO.md` — tracks this review's open items
 3. **A `Stop` hook** (`hooks/ensure-review-specs.sh`, wired via frontmatter):
-   while the skill is active, if the repo has no `.spec/review/` by the time
+   while the skill is active, if the repo has no `.review/` by the time
    Claude finishes, it nudges to write the findings there first. Absorbed from
    the former standalone `cc-hook-review-specs` project.
-4. **A stop point after the specs**: the review ends once `.spec/review/` is
+4. **A stop point after the specs**: the review ends once `.review/` is
    committed and the findings are reported. Fixing them is a separate task,
    run on the same review branch once you've read the review and asked for it.
 
@@ -72,4 +72,4 @@ can also be run directly to resolve a branch review's diff range.
 
 - [`SKILL.md`](./SKILL.md) — the skill definition (frontmatter + scope/format instructions).
 - [`scripts/review-diff-range.sh`](./scripts/review-diff-range.sh) — resolves base branch + diff range.
-- [`hooks/ensure-review-specs.sh`](./hooks/ensure-review-specs.sh) — `Stop` hook that nudges to write findings into `.spec/review/`.
+- [`hooks/ensure-review-specs.sh`](./hooks/ensure-review-specs.sh) — `Stop` hook that nudges to write findings into `.review/`.

@@ -1,6 +1,6 @@
 ---
 name: branch-review
-description: Defines what a "branch review" is (the diff of the current branch against its base branch, not the whole codebase) and the expected output format for one — review files written directly under `.spec/review/` (one review per branch), findings rated on consequence and likelihood and split across files, clickable relative links, self-contained explanations. The analysis itself is done by parallel subagents, one per angle (bugs, refactoring, style/docs). The review ends when its specs are committed; fixing the findings is a separate task the user asks for.
+description: Defines what a "branch review" is (the diff of the current branch against its base branch, not the whole codebase) and the expected output format for one — review files written directly under `.review/` (one review per branch), findings rated on consequence and likelihood and split across files, clickable relative links, self-contained explanations. The analysis itself is done by parallel subagents, one per angle (bugs, refactoring, style/docs). The review ends when its specs are committed; fixing the findings is a separate task the user asks for.
 disable-model-invocation: true
 allowed-tools:
   - Bash(git diff *)
@@ -10,7 +10,7 @@ allowed-tools:
   - Bash(ls *)
   - Bash(test *)
   - Bash(echo *)
-  - Bash(mkdir -p .spec/review)
+  - Bash(mkdir -p .review)
   - Bash(*/.claude/skills/branch-review/scripts/review-diff-range.sh)
   - Bash(*/.claude/skills/branch-review/scripts/create-review-worktree.sh)
   - Bash(*/.claude/skills/branch-review/scripts/create-review-branch.sh)
@@ -30,7 +30,7 @@ different, much larger task than a branch review.
 
 **One branch = one review.** A branch review lives on its own review branch,
 cut from the feature branch's current tip, and its findings go in that
-branch's `.spec/review/`.
+branch's `.review/`.
 
 **The review worktree is optional; the review branch is not.** Create a
 worktree only when the user asks for one (for example "review in a
@@ -40,8 +40,7 @@ and switch to it:
 ${CLAUDE_SKILL_DIR}/scripts/create-review-branch.sh
 ```
 It prints `branch=` and `origin=` (the feature branch). Then skip to the
-`.spec/review` `mkdir` below.
-
+`.review` `mkdir` below.
 With a worktree:
 A branch review is normally invoked from inside the feature branch's own
 worktree — and `EnterWorktree` refuses to create a *new* worktree while a
@@ -66,13 +65,13 @@ worktree session:
 EnterWorktree({ path: "<path= value printed above>" })
 ```
 Before beginning to conduct the review (after entering the worktree, if one
-was created, or switching to the review branch), if `.spec/review` does not exist, create it:
+was created, or switching to the review branch), if `.review` does not exist, create it:
 ```sh
-mkdir -p .spec/review
+mkdir -p .review
 ```
 
 **A branch review ends when its specs are committed.** Writing the review
-is the entire task: commit `.spec/review/` on the review branch (without a
+is the entire task: commit `.review/` on the review branch (without a
 worktree, commit only where the git rules allow committing without
 asking, and otherwise leave the specs uncommitted), report to
 the user what was found, and end the turn there. Fixing the findings is a
@@ -84,12 +83,11 @@ read the findings and decide which ones to act on, and on which terms.
 `Fixing the findings` below describes that later task; do not act on it
 until the user asks for it.
 
-**Only .spec/review specs matter for the branch review**. Only documents in
-`.spec/review` are covered by the rules about ephemeral specs and how to manage them.
-This is because the review branch can be branched off the feature branch at any
-point, review is not always made at the end of developing a feature - and so it is
-not necessary to ensure that all _other_ specs are handled; only those created by
-the review.
+**Only `.review/` matters for the branch review**. The review branch can be
+branched off the feature branch at any point, and a review is not always made
+at the end of developing a feature — so there is no need to ensure that all
+_other_ specs are handled; only the documents in `.review/`, which the review
+itself creates, are the review's responsibility.
 
 - [This review](#this-review)
 - [Core Principles](#core-principles)
@@ -110,7 +108,7 @@ the review.
 
 Current branch: !`git branch --show-current`
 
-Existing `.spec/review/`: !`test -d .spec/review && echo "present — a review already exists on this branch; you're revising it" || echo "none yet — this will be a fresh review"`
+Existing `.review/`: !`test -d .review && echo "present — a review already exists on this branch; you're revising it" || echo "none yet — this will be a fresh review"`
 
 Resolve the base branch and the diff range with:
 
@@ -143,8 +141,8 @@ duplicate, or contradict one from another angle (e.g. a "refactoring"
 suggestion that's really a bug, or a naming nitpick that's actually masking
 a real logic error) — resolve that cross-over and settle each finding into
 the single angle it belongs to. Only after aggregating do you write the
-resolved findings into `.spec/review/01-bugs.md` through
-`.spec/review/03-style-docs.md` below.
+resolved findings into `.review/01-bugs.md` through
+`.review/03-style-docs.md` below.
 
 ## Core Principles
 
@@ -156,15 +154,15 @@ resolved findings into `.spec/review/01-bugs.md` through
 
 ## Output location and format
 
-Write the review **directly under `.spec/review/`** in the repo root. The files
-below live at `.spec/review/00-overview.md`, `.spec/review/01-bugs.md`, and so on.
-`.spec/` is scoped to this branch — tracked in git on the branch, dropped before
-landing to `dev` per global CLAUDE.md's "Ephemeral specs" rule.
+Write the review **directly under `.review/`** in the repo root. The files
+below live at `.review/00-overview.md`, `.review/01-bugs.md`, and so on.
+`.review/` is scoped to this branch — tracked in git on the branch, and dropped
+before landing to `dev`.
 
-Maintain `.spec/review/TODO.md` tracking this review's open items, so
+Maintain `.review/TODO.md` tracking this review's open items, so
 unresolved findings are easy to pick back up.
 
-Write exactly these files under `.spec/review/`:
+Write exactly these files under `.review/`:
 
 ### `00-overview.md`
 
@@ -314,21 +312,21 @@ Use prefixed sequential IDs per file:
 ## Clickable link format
 
 All file path references must be markdown links. Review files live at
-`.spec/review/`, which is 2 directory levels deep from the repo root
-(`.spec` → `review`). Use relative paths:
+`.review/`, which is 1 directory level deep from the repo root. Use relative
+paths:
 
 ```
-[crates/foo/src/bar.rs](../../crates/foo/src/bar.rs)
+[crates/foo/src/bar.rs](../crates/foo/src/bar.rs)
 ```
 
-The `../../` prefix navigates from the review file up to the repo root.
+The `../` prefix navigates from the review file up to the repo root.
 
 Apply this to every file reference:
 - In `**File:**` lines
 - In code comments that reference other files
 - In tables (make the file column clickable)
 
-For files in the `test/` or `examples/` directories at the repo root, the format is the same: `[test/foo.py](../../test/foo.py)`.
+For files in the `test/` or `examples/` directories at the repo root, the format is the same: `[test/foo.py](../test/foo.py)`.
 
 ## Self-contained explanations
 
@@ -343,14 +341,14 @@ If two issues share a root cause, explain the root cause in both. Repetition is 
 
 Before finishing, verify:
 - [ ] Every changed file has been read in full (not just the diff)
-- [ ] Every file path reference is a clickable markdown link with the correct `../../` relative path
+- [ ] Every file path reference is a clickable markdown link with the correct `../` relative path
 - [ ] Every issue has: file link, line numbers, explanation, impact, and suggested fix
 - [ ] Every issue carries both ratings, `<CONSEQUENCE>/<LIKELIHOOD>`, and its Impact line names the trigger that justifies them
 - [ ] The overview's "How findings are rated" section carries the definitions verbatim
 - [ ] No issue references another issue or prior review for its full explanation
 - [ ] The overview file has accurate counts and matches the detail files
-- [ ] `.spec/review/TODO.md` is updated
-- [ ] Review files are written directly under `.spec/review/`
+- [ ] `.review/TODO.md` is updated
+- [ ] Review files are written directly under `.review/`
 - [ ] The specs are committed (where committing is allowed), the findings are reported to the user, and
       the turn ends there — no finding has been fixed
 
@@ -362,11 +360,11 @@ request.
 
 Fixes land on the review branch, never back on the feature branch: one
 atomic, Conventional-Commits-style commit per fix, checking off each
-resolved item in `.spec/review/TODO.md` as its commit lands. Fix what the
+resolved item in `.review/TODO.md` as its commit lands. Fix what the
 review found, along with any closely-related issue noticed along the way.
 
 When every fix is in, the review branch's job is done — drop
-`.spec/review/` in one final commit, then fold the branch back into the
+`.review/` in one final commit, then fold the branch back into the
 feature branch it came from (the feature branch hasn't moved in the
 meantime, so this is a plain fast-forward, not a merge commit). The review
 branch (and its worktree, if one was created) can then be removed; nothing

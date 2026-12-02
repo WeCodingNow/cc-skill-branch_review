@@ -9,7 +9,7 @@
 # review is done and another skill has moved the session to a non-review
 # branch. The branch check below guards against false-positives from that.
 #
-# If the repo has no .spec/review/ by the time Claude finishes responding
+# If the repo has no .review/ by the time Claude finishes responding
 # *while on a review/* branch*, block once and ask it to write the review
 # findings there first — backing up the output-format convention documented
 # in the skill.
@@ -29,7 +29,7 @@ if [ -z "$cwd" ] || ! git -C "$cwd" rev-parse --is-inside-work-tree >/dev/null 2
   exit 0
 fi
 
-# Only review/* branches are ever expected to have .spec/review/ — on any
+# Only review/* branches are ever expected to have .review/ — on any
 # other branch a missing one is normal, not something to nudge about.
 branch="$(git -C "$cwd" branch --show-current 2>/dev/null || true)"
 if [[ "$branch" != review/* ]]; then
@@ -37,7 +37,7 @@ if [[ "$branch" != review/* ]]; then
 fi
 
 # Already recorded on this branch — nothing to nudge.
-if [ -d "$cwd/.spec/review" ]; then
+if [ -d "$cwd/.review" ]; then
   exit 0
 fi
 
@@ -46,5 +46,5 @@ fi
 # loop guard above ensures this happens at most once.
 jq -nc '{
   decision: "block",
-  reason: "No .spec/review/ exists yet in this repo. Per the branch-review skill, the review findings must be written directly under .spec/review/ (00-overview.md, 01-bugs.md, 02-refactoring.md, 03-style-docs.md) plus .spec/review/TODO.md — one branch = one review, no numbered subdirectory. Write them before finishing. If no review was actually requested or performed this turn, say so briefly and finish; this check will not fire again."
+  reason: "No .review/ exists yet in this repo. Per the branch-review skill, the review findings must be written directly under .review/ (00-overview.md, 01-bugs.md, 02-refactoring.md, 03-style-docs.md) plus .review/TODO.md — one branch = one review, no numbered subdirectory. Write them before finishing. If no review was actually requested or performed this turn, say so briefly and finish; this check will not fire again."
 }'
