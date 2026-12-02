@@ -32,9 +32,14 @@ different, much larger task than a branch review.
 cut from the feature branch's current tip, and its findings go in that
 branch's `.review/`.
 
-**The review worktree is optional; the review branch is not.** Create a
-worktree only when the user asks for one (for example "review in a
-worktree"). Otherwise create just the review branch in the current checkout,
+**The review worktree is optional; the review branch is not.** Before creating
+anything, find out whether the review needs a worktree. If the user's request
+already says (for example "review in a worktree", or "review here"), follow
+it. Otherwise ask with `AskUserQuestion`, offering "Review branch in the
+current checkout" (recommended) and "Review branch in a separate worktree",
+and wait for the answer. Do not assume either answer.
+
+Without a worktree, create just the review branch in the current checkout,
 and switch to it:
 ```sh
 ${CLAUDE_SKILL_DIR}/scripts/create-review-branch.sh
