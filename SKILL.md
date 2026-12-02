@@ -41,6 +41,13 @@ ${CLAUDE_SKILL_DIR}/scripts/create-review-branch.sh
 ```
 It prints `branch=` and `origin=` (the feature branch). Then skip to the
 `.review` `mkdir` below.
+
+Both creation scripts also register the review branch with git-spice,
+stacked on the feature branch, when git-spice is installed, the repository
+is initialized for it and the feature branch is tracked (or is the trunk).
+The last output line, `git_spice=`, says whether the branch was tracked or
+skipped and why. Do not run `git-spice branch track` yourself.
+
 With a worktree:
 A branch review is normally invoked from inside the feature branch's own
 worktree — and `EnterWorktree` refuses to create a *new* worktree while a

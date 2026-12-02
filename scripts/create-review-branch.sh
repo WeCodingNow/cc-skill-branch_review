@@ -21,3 +21,4 @@ git switch -c "$review_branch"
 
 echo "branch=$review_branch"
 echo "origin=$branch"
+"$(dirname "$0")/track-review-branch.sh" "$review_branch" "$branch"

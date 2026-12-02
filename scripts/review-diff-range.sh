@@ -6,9 +6,11 @@
 # Where git-spice tracks the repository it holds each branch's declared
 # base — the branch it is stacked on — and that answer is preferred: a
 # stacked feature branch sits on another feature branch far more often
-# than on a long-lived integration branch. A review branch is itself
-# untracked, so the lookup walks to the nearest tracked branch that is an
-# ancestor of HEAD and takes that branch's downstack base.
+# than on a long-lived integration branch. A review branch (`review/*`) is
+# stacked on the feature branch it reviews, so its own base is not the
+# review's base: the lookup skips `review/*` branches, walks to the nearest
+# other tracked branch that is an ancestor of HEAD, and takes that branch's
+# downstack base.
 #
 # Without git-spice, the base is the first of dev, main, master that
 # exists, matching the worktree → dev → main convention (see global
@@ -40,6 +42,7 @@ if [ -n "$spice_json" ]; then
   best_down=""
   while IFS=$'\t' read -r name down; do
     [ -n "$name" ] && [ -n "$down" ] || continue
+    case "$name" in review/*) continue ;; esac
     git rev-parse --verify --quiet "refs/heads/$name" >/dev/null || continue
     git rev-parse --verify --quiet "refs/heads/$down" >/dev/null || continue
     # Only a branch HEAD already contains can describe what HEAD is built on.

@@ -72,4 +72,5 @@ can also be run directly to resolve a branch review's diff range.
 
 - [`SKILL.md`](./SKILL.md) — the skill definition (frontmatter + scope/format instructions).
 - [`scripts/review-diff-range.sh`](./scripts/review-diff-range.sh) — resolves base branch + diff range.
+- [`scripts/track-review-branch.sh`](./scripts/track-review-branch.sh) — called by both creation scripts; tracks the review branch in git-spice, stacked on the feature branch, when git-spice is installed and the repository and feature branch are tracked.
 - [`hooks/ensure-review-specs.sh`](./hooks/ensure-review-specs.sh) — `Stop` hook that nudges to write findings into `.review/`.

@@ -29,3 +29,4 @@ git worktree add "$path" -b "$review_branch"
 
 echo "path=$path"
 echo "branch=$review_branch"
+"$(dirname "$0")/track-review-branch.sh" "$review_branch" "$branch"
