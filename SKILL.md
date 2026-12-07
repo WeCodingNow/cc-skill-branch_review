@@ -1,7 +1,7 @@
 ---
 name: branch-review
 description: Defines what a "branch review" is (the diff of the current branch against its base branch, not the whole codebase) and the expected output format for one — review files written directly under `.review/` (one review per branch), findings rated on consequence and likelihood and split across files, clickable relative links, self-contained explanations. The analysis itself is done by parallel subagents, one per angle (bugs, refactoring, style/docs). The review ends when its specs are committed; fixing the findings is a separate task the user asks for.
-disable-model-invocation: true
+# disable-model-invocation: true
 allowed-tools:
   - Bash(git diff *)
   - Bash(git log *)
