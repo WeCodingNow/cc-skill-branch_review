@@ -18,7 +18,7 @@ hooks:
   Stop:
     - hooks:
         - type: command
-          command: ${HOME}/.claude/skills/branch-review/hooks/ensure-review-specs.sh
+          command: ${HOME}/.claude/hooks/ensure-review-specs.sh
 ---
 
 # Branch review: scope and output format

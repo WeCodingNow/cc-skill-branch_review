@@ -46,15 +46,24 @@ references to prior reviews).
 
 ## Installation
 
-Installed by symlinking into your skills directory:
-
 ```bash
-ln -s /path/to/cc-skill-branch_review ~/.claude/skills/branch-review
+./install.py --global   # ~/.claude: skills/branch-review, hooks/ensure-review-specs.sh
+./install.py            # the current directory's project: ./.claude
 ```
 
-It's **manual-invoke-only** (`disable-model-invocation: true`): the model
-won't auto-load it — you run `/branch-review` explicitly. That's also what
-scopes the `Stop` hook to only fire during a review session you started.
+The installer lays two symlinks: `skills/branch-review` pointing at this
+checkout, and `hooks/ensure-review-specs.sh` pointing at the hook script
+inside it. `./install.py --global --check` verifies the installed state and
+changes nothing. The symlinks point at this checkout, so after moving the
+repository, re-run the installer to re-point them. `python3` must be on
+`PATH`.
+
+The `Stop` hook fires through the skill's own frontmatter, whose command is
+the installed hook path (`${HOME}/.claude/hooks/ensure-review-specs.sh`); no
+settings-file entry is needed. The hook is active only while the skill is
+loaded: the skill is **manual-invoke-only** (`disable-model-invocation:
+true`), so you run `/branch-review` explicitly, and that is also what scopes
+the hook to a review session you started.
 
 ## Usage
 
@@ -75,3 +84,5 @@ can also be run directly to resolve a branch review's diff range.
 - [`scripts/review-diff-range.sh`](./scripts/review-diff-range.sh) — resolves base branch + diff range.
 - [`scripts/track-review-branch.sh`](./scripts/track-review-branch.sh) — called by both creation scripts; tracks the review branch in git-spice, stacked on the feature branch, when git-spice is installed and the repository and feature branch are tracked.
 - [`hooks/ensure-review-specs.sh`](./hooks/ensure-review-specs.sh) — `Stop` hook that nudges to write findings into `.review/`.
+- [`install.py`](./install.py) — the installer entry point.
+- `vendor/extension-installer` — the shared installer engine.
